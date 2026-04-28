@@ -153,27 +153,44 @@ def stream_to_gradio(
         ):
             yield message
 
-    final_answer = step_log  # Last log is the run's final_answer
-    final_answer = handle_agent_output_types(final_answer)
+    raw_final_answer = step_log  # last output from agent, may be PIL image
 
-    if isinstance(final_answer, AgentText):
+    try:
+        from PIL import Image as PILImage
+    except Exception:
+        PILImage = None
+
+    # Handle raw PIL output BEFORE smolagents conversion
+    if PILImage is not None and isinstance(raw_final_answer, PILImage.Image):
+        import os
+
+        os.makedirs(".gradio_tmp", exist_ok=True)
+        img_path = os.path.join(".gradio_tmp", "last_generated.png")
+        raw_final_answer.save(img_path, format="PNG")
         yield gr.ChatMessage(
             role="assistant",
-            content=f"**Final answer:**\n{final_answer.to_string()}\n",
-        )
-    elif isinstance(final_answer, AgentImage):
-        yield gr.ChatMessage(
-            role="assistant",
-            content={"path": final_answer.to_string(), "mime_type": "image/png"},
-        )
-    elif isinstance(final_answer, AgentAudio):
-        yield gr.ChatMessage(
-            role="assistant",
-            content={"path": final_answer.to_string(), "mime_type": "audio/wav"},
+            content={"path": img_path},
         )
     else:
-        yield gr.ChatMessage(role="assistant", content=f"**Final answer:** {str(final_answer)}")
+        final_answer = handle_agent_output_types(raw_final_answer)
 
+        if isinstance(final_answer, AgentText):
+            yield gr.ChatMessage(
+                role="assistant",
+                content=f"**Final answer:**\n{final_answer.to_string()}\n",
+            )
+        elif isinstance(final_answer, AgentImage):
+            yield gr.ChatMessage(
+                role="assistant",
+                content={"path": final_answer.to_string()},
+            )
+        elif isinstance(final_answer, AgentAudio):
+            yield gr.ChatMessage(
+                role="assistant",
+                content={"path": final_answer.to_string(), "mime_type": "audio/wav"},
+            )
+        else:
+            yield gr.ChatMessage(role="assistant", content=f"**Final answer:** {str(final_answer)}")
 
 class GradioUI:
     """A one-line interface to launch your agent in Gradio"""

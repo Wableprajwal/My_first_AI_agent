@@ -1,5 +1,8 @@
-markdownify
 smolagents==1.13.0
+gradio==5.23.1
+pyyaml
+pytz
 requests
 duckduckgo_search
+markdownify
 pandas

@@ -1,0 +1,8 @@
+.venv/
+.gradio/
+.gradio_tmp/
+__pycache__/
+*.pyc
+.DS_Store
+.env
+.env.*
